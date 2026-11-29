@@ -1,0 +1,3 @@
+official/*
+!official/SHA256SUMS
+__pycache__/

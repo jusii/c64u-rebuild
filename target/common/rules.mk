@@ -23,6 +23,17 @@ ALL_DEP_OBJS  = $(addprefix $(OUTPUT)/,$(OBJS_C) $(OBJS_CC))
 all: $(OUTPUT) gitinfo $(RESULT) $(FINAL)
 	@echo Making all requires $(OUTPUT), $(RESULT) and $(FINAL)	
 
+# The version stamps normally come from git and the clock. A reproducible build
+# takes them from a file instead: REPRO_GITINFO=<file>, or REPRO_GITINFO= to
+# get the generated ones back.
+ifeq ($(origin REPRO_GITINFO),undefined)
+REPRO_GITINFO := $(wildcard $(dir $(lastword $(MAKEFILE_LIST)))../../rebuild/gitinfo.h)
+endif
+
+ifneq ($(REPRO_GITINFO),)
+gitinfo::
+	@cmp -s $(REPRO_GITINFO) $(OUTPUT)/gitinfo.h || cp $(REPRO_GITINFO) $(OUTPUT)/gitinfo.h
+else
 gitinfo::
 	@echo '/* Generated file, do not edit. */' >$(OUTPUT)/gitinfo.h
 	@echo '#define APP_VERSION_TAG    "'`git describe --tags`'"' >>$(OUTPUT)/gitinfo.h
@@ -31,6 +42,7 @@ gitinfo::
 	@echo '#define APP_VERSION_HASH   "'`git rev-parse --short HEAD`'"' >>$(OUTPUT)/gitinfo.h
 	@echo '#define APP_BUILD_DATE     "'`date +"%F %R"`'"' >>$(OUTPUT)/gitinfo.h
 	@echo '#define APP_BUILD_MACHINE  "'`hostname`'"' >>$(OUTPUT)/gitinfo.h
+endif
 
 mem: $(OUTPUT)/$(PRJ).mem
 

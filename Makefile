@@ -91,8 +91,39 @@ esp32_raw_c3:
 esp32_raw_c3_clean:
 	@cd software/wifi/raw_c3 && idf.py clean
 
+# A reproducible build of the module firmware takes its version and compile
+# times from a file; REPRO_ESPINFO= on the command line turns that off.
+ifeq ($(origin REPRO_ESPINFO),undefined)
+REPRO_ESPINFO := $(wildcard rebuild/espinfo.mk)
+endif
+
+ifneq ($(REPRO_ESPINFO),)
+include $(REPRO_ESPINFO)
+REPRO_ESP_BUILD = SOURCE_DATE_EPOCH=$(REPRO_ESP_EPOCH_BOOT) idf.py -DPROJECT_VER=$(REPRO_ESP_VERSION) bootloader && \
+                  SOURCE_DATE_EPOCH=$(REPRO_ESP_EPOCH_APP) idf.py -DPROJECT_VER=$(REPRO_ESP_VERSION) build
+
+# When the tree is not at REPRO_ESP_ROOT, the module sources are copied there
+# and built in that place. In the build container that is a folder inside
+# the tree. If the place cannot be made, the build is done where it is and the
+# image differs from the official one in the two hashes.
+esp32_u64ctrl:
+	@if [ "$(CURDIR)" = "$(REPRO_ESP_ROOT)" ]; then \
+		cd software/u64ctrl && $(REPRO_ESP_BUILD); \
+	elif mkdir -p $(REPRO_ESP_ROOT)/software/io 2>/dev/null; then \
+		tar cf - --exclude=build software/u64ctrl software/io/uart | tar xf - -C $(REPRO_ESP_ROOT) && \
+		( cd $(REPRO_ESP_ROOT)/software/u64ctrl && $(REPRO_ESP_BUILD) ) && \
+		mkdir -p software/u64ctrl/build/bootloader software/u64ctrl/build/partition_table && \
+		cp $(REPRO_ESP_ROOT)/software/u64ctrl/build/u64ctrl.bin software/u64ctrl/build/ && \
+		cp $(REPRO_ESP_ROOT)/software/u64ctrl/build/bootloader/bootloader.bin software/u64ctrl/build/bootloader/ && \
+		cp $(REPRO_ESP_ROOT)/software/u64ctrl/build/partition_table/partition-table.bin software/u64ctrl/build/partition_table/; \
+	else \
+		echo "Cannot build in $(REPRO_ESP_ROOT): the module image will differ in its hashes"; \
+		cd software/u64ctrl && $(REPRO_ESP_BUILD); \
+	fi
+else
 esp32_u64ctrl:
 	@cd software/u64ctrl && idf.py build
+endif
 
 esp32_u64ctrl_clean:
 	@cd software/u64ctrl && idf.py clean

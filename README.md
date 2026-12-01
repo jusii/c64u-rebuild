@@ -15,13 +15,13 @@ READY.
 
 A source tree that compiles to the official Commodore 64 Ultimate firmware 1.2.1, byte for byte.
 
-This repository is private for now. Please do not share it further without asking.
-
 ## Why this exists
 
 The C64 Ultimate firmware is built from Gideon Zweijtzer's [1541ultimate](https://github.com/GideonZ/1541ultimate), which is licensed under GPL-3.0 and contains the work of many outside contributors. Source matching the 1.1.0 release was public. Source for 1.2.0 and 1.2.1 is not. Commodore was asked for it through their contact form on 2026-11-25. The answer:
 
 <img src="rebuild/commodore-reply.png" alt="Reply from Commodore: The source code: we have no plans on releasing this." width="380">
+
+Without that source it is hard for C64 Ultimate owners to contribute to Gideon's open source repository: they cannot build the firmware their machine runs, so a change cannot be tested on top of it.
 
 So the source was rebuilt from what is public:
 
